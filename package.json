@@ -1,0 +1,11 @@
+{
+  "name": "memview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun src/main.ts",
+    "build": "bun build --compile ./src/main.ts --outfile ./memview",
+    "install:local": "bun run build && mkdir -p \"$HOME/.local/bin\" && cp ./memview \"$HOME/.local/bin/memview\"",
+    "test": "bun test"
+  }
+}
