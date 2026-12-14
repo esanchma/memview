@@ -120,9 +120,12 @@ export async function main(): Promise<void> {
         if (key === "-") zoom = 0;
         else if (key === "+") zoom = 1;
         else if (key === `${ESC}[A` || key === `${ESC}OA`) startRow -= step;
-        else if (key === `${ESC}[B` || key === `${ESC}OB`) startRow += step;
+        else if (key === `${ESC}[B` || key === `${ESC}OB` || key === `${ESC}[6~`) {
+          const limit = zoom === 0 ? max : lastScreen(screenRows);
+          const increment = key === `${ESC}[6~` ? page : step;
+          if (startRow < limit) startRow = startRow + increment < limit ? startRow + increment : limit;
+        }
         else if (key === `${ESC}[5~`) startRow -= page;
-        else if (key === `${ESC}[6~`) startRow += page;
         else if (key === "[" && source.jumpRegion) startRow = source.jumpRegion(startRow, -1);
         else if (key === "]" && source.jumpRegion) startRow = source.jumpRegion(startRow, 1);
         else if ([`${ESC}[H`, `${ESC}OH`, `${ESC}[1~`, `${ESC}[7~`].includes(key)) startRow = 0n;
@@ -140,11 +143,13 @@ export async function main(): Promise<void> {
     const onResize = () => {
       try { render(); } catch (error) { cleanup(); console.error(`memview: ${error instanceof Error ? error.message : error}`); process.exitCode = 1; }
     };
-    const onSignal = () => { cleanup(); process.exitCode = 128 + 15; };
+    const onInterrupt = () => { cleanup(); process.exitCode = 128 + 2; };
+    const onTerminate = () => { cleanup(); process.exitCode = 128 + 15; };
     const cleanup = () => {
       process.stdin.off("data", onData);
       process.stdout.off("resize", onResize);
-      process.off("SIGTERM", onSignal);
+      process.off("SIGINT", onInterrupt);
+      process.off("SIGTERM", onTerminate);
       if (refreshTimer) clearInterval(refreshTimer);
       if (active) { process.stdout.write(`${deleteImage}${ESC}[?25h${ESC}[?1049l`); active = false; }
       if (raw) { process.stdin.setRawMode(false); raw = false; }
@@ -153,7 +158,8 @@ export async function main(): Promise<void> {
     };
     process.stdin.on("data", onData);
     process.stdout.on("resize", onResize);
-    process.on("SIGTERM", onSignal);
+    process.on("SIGINT", onInterrupt);
+    process.on("SIGTERM", onTerminate);
     try { render(); } catch (error) { cleanup(); throw error; }
     if (source.refresh) {
       refreshTimer = setInterval(() => {

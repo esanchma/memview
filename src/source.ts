@@ -1,4 +1,4 @@
-import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { BYTES_PER_ROW } from "./view";
 
 const ROW = BigInt(BYTES_PER_ROW);
@@ -21,7 +21,7 @@ export interface Source {
 }
 
 export function openFile(path: string): Source {
-  const fd = openSync(path, "r");
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile()) throw new Error("Expected a regular file.");
